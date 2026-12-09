@@ -1,0 +1,72 @@
+\begin{table}[t]
+\centering\small
+\caption{Sample construction and text statistics.}
+\label{tab:sample}
+\input{../tables/sample.tex}
+\end{table}
+
+\section{Results}
+
+\subsection{What the Q\&A talks about}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/topic_grid.pdf}
+\caption{NMF diagnostics by number of topics $K$ (mean $\pm$ s.d.\ over five 80\% subsamples of 2017--2023 documents). The dashed line marks the chosen $K=10$.}
+\label{fig:grid}
+\end{figure}
+
+Figure~\ref{fig:grid} shows the model-selection diagnostics. Held-out reconstruction error falls steadily with $K$ and diversity falls steadily too, so neither picks a $K$ on its own. Coherence and stability are more informative. Only $K=5$, 10 and 12 give topics that come back almost identically across subsamples (stability above 0.99). Among these, $K=10$ has the highest coherence (0.395, against 0.379 for $K=5$). Larger models reach similar coherence only at $K=25$, where stability drops to 0.93: several of those topics split or merge depending on the subsample. We therefore use $K=10$. All ten topics were easy to name (Table~\ref{tab:topics}).
+
+\begin{table}[t]
+\centering\small
+\caption{The ten NMF topics (fit on 2017--2023 Q\&A). Share is the mean topic share across development documents. Labels are ours.}
+\label{tab:topics}
+\input{../tables/topics.tex}
+\end{table}
+
+Nine of the ten topics are industry themes: software, banking, drug trials, real estate, media, retail, oil and gas, and utilities. The largest topic, at 20\% of Q\&A content, is a cross-industry theme about supply, demand, inventory and pricing. The tenth topic gathers reporting boilerplate (tax rate, adjusted figures, forward-looking statements). Figure~\ref{fig:prev} shows how the topics move over time, and the timing matches events we know about. Supply-chain and pricing talk peaks in 2021--22, during the supply-chain crisis and the return of inflation. Media and streaming, and clinical trials, both jump in 2020. Cloud, software and AI rise in 2024--25. The boilerplate topic is very large in 2017--18 and then drops sharply. This looks like a change in how the transcripts were produced, not a change in what was said, and it is one reason we refit NMF inside each fold rather than fixing the topics once.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{../figures/topic_prevalence.pdf}
+\caption{Topic prevalence by year, relative to each topic's average share (1 = average). Red means the topic is more common that year.}
+\label{fig:prev}
+\end{figure}
+
+Because the topics mostly identify industries, a firm's topic mix barely changes from one call to the next. Only 11\% of the variance in topic shares is within firms; the other 89\% is between firms. This is why we built topic surprise: if topics carry news about a call, the news should be in the \emph{deviation} from the firm's usual mix.
+
+\subsection{Predicting the size of the reaction}
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Out-of-sample performance. The response is reaction magnitude $\log(1+|\text{CAR}[0,1]|/\sigma)$. MAE and $R^2_{oos}$ are for this regression. AUC is for the separate direction classifier ($\text{CAR}>0$). The confidence intervals come from a firm-clustered bootstrap with 1,000 draws. A negative $\Delta$MAE means the model beats M0.}
+\label{tab:results}
+\input{../tables/results.tex}
+\end{table}
+
+Table~\ref{tab:results} gives the main results and Figure~\ref{fig:models} shows the gains over the baseline in each fold. Four findings stand out.
+
+\textbf{The baseline is already informative.} Market data and firm history alone give a holdout $R^2_{oos}$ of 0.10. About half of that comes from one feature, the firm's mean reaction over its previous four calls, which on its own reaches 0.05. Some stocks move a lot on earnings day and others do not, and the pattern persists.
+
+\textbf{TF-IDF adds a small but reliable gain.} Adding TF-IDF n-grams (M1) lowers holdout MAE from 0.517 to 0.511 and raises $R^2_{oos}$ from 0.100 to 0.123. The improvement is small, about 1.2\% of MAE, but its 95\% interval excludes zero and it appears in every development year. TF-IDF also works on its own: without any controls it reaches $R^2_{oos}=0.077$ on the holdout. Its largest positive coefficients point to calls about margins and stress (``gross margin,'' ``pressure,'' ``weakness,'' ``traffic,'' ``stores'') and to discount retailers and AI. Its largest negative coefficients are words from regulated, slow-moving businesses (``rate case,'' ``transmission,'' ``regulatory,'' ``lease,'' ``renewables''). So TF-IDF learns two things. Part of it is a finer industry signal than the SIC dummies give. Part of it is about content: margin pressure and demand weakness get bigger reactions.
+
+\textbf{FinBERT is close behind.} FinBERT features (M3) lower holdout MAE by 0.0043 (95\% interval $-0.0080$ to $-0.0004$) and raise $R^2_{oos}$ to 0.123, the same level as TF-IDF. FinBERT is the best model in 2021, falls between TF-IDF and topics in 2023, and is no better than topics in 2022. On its own (T3) it reaches $R^2_{oos}=0.066$, more than topics and less than TF-IDF. So a frozen, general-purpose financial language model matches about 70--80\% of the TF-IDF gain from 772 dense features. It does this without learning any vocabulary from our calls.
+
+\textbf{Topics help less, and topic surprise does not help.} NMF topic shares (M2) cut holdout MAE by 0.0028, about half the TF-IDF gain. The interval only just excludes zero. Adding topic surprise (M4) changes almost nothing, and adding tone dispersion and its interaction with surprise (M5) makes things slightly worse. Figure~\ref{fig:surprise} shows why. Over 2018--2023, reaction size is flat across surprise deciles. In the holdout there is a mild upward slope, but it is within the noise. With ten broad, industry-like topics, a call can sound unusual for many reasons that are not news.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.6\textwidth}\vspace{0pt}
+\includegraphics[width=\textwidth]{../figures/model_comparison.pdf}
+\caption{Change in MAE versus M0 ($\times100$). Gray markers: development years. Blue: 2024--25 holdout with 95\% firm-clustered bootstrap interval.}
+\label{fig:models}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.37\textwidth}\vspace{0pt}
+\includegraphics[width=\textwidth]{../figures/surprise.pdf}
+\caption{Mean reaction magnitude by topic-surprise decile ($\pm$1.96 s.e.).}
+\label{fig:surprise}
+\end{minipage}
+\end{figure}
+
+\textbf{Direction.} As expected, the controls cannot predict whether the stock goes up or down (AUC 0.49--0.51), and neither can topics. TF-IDF and FinBERT are the exceptions, with AUCs of 0.56--0.58 in every fold and 0.56 on the holdout. This is not a trading signal, because the call takes place at the same time as the earnings release. The words most likely reflect how good the quarter was, and that is the same news the market is reacting to.

@@ -6,12 +6,57 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
+import time
 from datetime import date
 from pathlib import Path
+from typing import Any
 
+import pandas as pd
 import wrds
 
 from nlp_project.data.wrds_extract import extract_wrds_snapshot
+
+TABLE_PATTERN = re.compile(r"\bfrom\s+([\w.]+)", re.IGNORECASE)
+
+
+def _log(message: str) -> None:
+    print(f"[{time.strftime('%H:%M:%S')}] {message}", flush=True)
+
+
+class ProgressClient:
+    """Pass-through WRDS client that reports each SQL query as it runs."""
+
+    def __init__(self, client: Any) -> None:
+        self._client = client
+        self._started = time.monotonic()
+        self._calls: dict[str, int] = {}
+        self._rows: dict[str, int] = {}
+
+    def raw_sql(self, sql: str, **kwargs: Any) -> pd.DataFrame:
+        tables = ", ".join(dict.fromkeys(TABLE_PATTERN.findall(sql))) or "unknown table"
+        params = kwargs.get("params") or {}
+        self._calls[tables] = self._calls.get(tables, 0) + 1
+        details = []
+        if "start_date" in params and "end_date" in params:
+            details.append(f"dates {params['start_date']} to {params['end_date']}")
+        if "tickers" in params:
+            details.append(f"{len(params['tickers'])} tickers")
+        if "permnos" in params:
+            details.append(f"chunk {self._calls[tables]} ({len(params['permnos'])} PERMNOs)")
+        detail = f" [{'; '.join(details)}]" if details else ""
+
+        _log(f"Querying {tables}{detail} ...")
+        query_started = time.monotonic()
+        frame = self._client.raw_sql(sql, **kwargs)
+        elapsed = time.monotonic() - query_started
+        self._rows[tables] = self._rows.get(tables, 0) + len(frame)
+        _log(
+            f"  -> {len(frame):,} rows in {elapsed:.1f}s "
+            f"(running total for {tables}: {self._rows[tables]:,} rows; "
+            f"total elapsed {time.monotonic() - self._started:.0f}s)"
+        )
+        return frame
 
 
 def _parse_date(value: str) -> date:
@@ -54,10 +99,13 @@ def main() -> None:
     args = build_parser().parse_args()
     username = args.username or os.environ.get("WRDS_USERNAME") or _pgpass_username()
     connection_args = {"wrds_username": username} if username else {}
+    _log("Connecting to WRDS (approve the Duo push if prompted) ...")
     connection = wrds.Connection(verbose=False, **connection_args)
+    _log(f"Connected. Calls {args.start} to {args.end}; snapshot will be written to {args.output}")
+    started = time.monotonic()
     try:
         manifest = extract_wrds_snapshot(
-            connection,
+            ProgressClient(connection),
             call_index_path=args.call_index,
             output_dir=args.output,
             start_date=args.start,
@@ -68,6 +116,10 @@ def main() -> None:
         )
     finally:
         connection.close()
+    _log(f"Snapshot complete in {time.monotonic() - started:.0f}s. Files written:")
+    for filename, meta in sorted(manifest["output_files"].items()):
+        _log(f"  {args.output / filename} ({meta['bytes'] / 1e6:.1f} MB)")
+    _log(f"  {args.output / 'manifest.json'}")
     print(
         json.dumps(
             {

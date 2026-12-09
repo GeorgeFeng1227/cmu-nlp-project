@@ -125,3 +125,25 @@ applicable CMU/WRDS/CRSP agreement has been checked for private-cloud storage.
 The current validated snapshot is `data/raw/wrds/crsp-ciz-20261209-v3`. If raw
 private-cloud storage is not permitted, retain this snapshot locally and upload only
 the derived call-level event outcomes produced later in the pipeline.
+
+## Reproducing the report
+
+After the WRDS snapshot and the Hugging Face cache are in place, the full pipeline is:
+
+```bash
+python scripts/prepare_text.py            # Q&A split, call index, validation sample
+python scripts/build_dataset.py \
+  --wrds-dir data/raw/wrds/crsp-ciz-20261209-v3   # CRSP event outcomes and model table
+python scripts/build_text_features.py     # count matrix, TF-IDF inputs, text stats
+python scripts/run_topic_grid.py          # NMF grid over K (Modal)
+python scripts/fit_topics.py --k 10       # topics, prevalence, summary
+modal run --detach -m nlp_project.modal_apps.embed_calls --docs-per-task 24
+modal volume get nlp-project-model-cache finbert/finbert_features.npz \
+  data/processed/finbert_features.npz     # FinBERT features
+python scripts/run_experiments.py --n-topics 10
+python scripts/build_report_outputs.py --k 10
+cd reports/report && tectonic report.tex
+```
+
+`run_experiments.py` fits every learned transform (vocabulary, IDF, NMF, scaling,
+hyperparameters) inside each chronological fold; `tests/test_leakage.py` checks this.

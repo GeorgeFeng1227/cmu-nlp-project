@@ -27,11 +27,15 @@ data/interim/
 data/processed/
 artifacts/
 
-# Generated report outputs
-reports/figures/*
-reports/tables/*
-!reports/figures/.gitkeep
-!reports/tables/.gitkeep
+# LaTeX build files and local tools
+reports/report/*.aux
+reports/report/*.log
+reports/report/*.out
+.tools/
+
+# Course handouts
+project_description.pdf
+project_rubric.pdf
 
 # OS and editor files
 .DS_Store

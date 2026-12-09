@@ -837,14 +837,14 @@ Update this table as work progresses.
 | 2. Modal storage and images | Complete with runtime note | Three v2 volumes; CPU/storage smoke passed; all images built | T4 execution awaits Modal billing enablement |
 | 3. Hugging Face ingestion | Complete | Immutable 33,362-call snapshot, manifest, and verified local index | Completed 2026-12-09 |
 | 4. Local WRDS extraction | Local complete; governance hold | Validated `crsp-ciz-20261209-v3` snapshot with 100% ticker mapping | Raw Modal upload awaits license confirmation |
-| 5. Q&A extraction | Not started | Validated Q&A dataset | |
-| 6. Event construction | Not started | `dataset-v1` model table | |
-| 7. Design freeze | Not started | Tagged configuration | |
-| 8. Topic grid | Not started | Topic diagnostics and selected `K` | |
-| 9. Topic surprise | Not started | Historical-only surprise features | |
-| 10. FinBERT representation | Not started | Cached call-level contextual features | |
-| 11. Development experiments | Not started | Development predictions and metrics | |
-| 12. Final holdout | Not started | Locked holdout predictions and metrics | |
-| 13. Uncertainty and robustness | Not started | Bootstrap intervals and robustness results | |
-| 14. Report outputs | Not started | Reproducible tables and figures | |
-| 15. Final audit | Not started | Rubric and reproducibility sign-off | |
+| 5. Q&A extraction | Complete | `data/interim/calls_text.parquet`; 10/10 hand-checked boundaries | Boundary found for 98.8% of calls |
+| 6. Event construction | Complete | `data/processed/model_table.parquet` (17,108 calls) | `scripts/build_dataset.py`; sample flow in `sample_flow.csv` |
+| 7. Design freeze | Complete | Yearly expanding folds; 2024-25 holdout | `nlp_project.modeling.splits` |
+| 8. Topic grid | Complete | `artifacts/topic_grid/grid_summary.csv`; K=10 | Grid run on Modal (`scripts/run_topic_grid.py`) |
+| 9. Topic surprise | Complete | `nlp_project.features.topic_surprise` | Computed inside each fold from prior calls only |
+| 10. FinBERT representation | Complete | `data/processed/finbert_features.npz` (17,179 calls) | Modal CPU run, 716 shards, ~10 min |
+| 11. Development experiments | Complete | `artifacts/experiments/fold_metrics.csv` | `scripts/run_experiments.py --n-topics 10` |
+| 12. Final holdout | Complete | `holdout` rows of `fold_metrics.csv` | Same run as Phase 11 |
+| 13. Uncertainty and robustness | Bootstrap complete | `artifacts/experiments/bootstrap.csv` | Robustness grid not run (time) |
+| 14. Report outputs | Complete | `reports/figures`, `reports/tables` | `scripts/build_report_outputs.py --k 10` |
+| 15. Final audit | Complete | `reports/report/report.pdf` | Tests and ruff pass |
