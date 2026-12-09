@@ -208,7 +208,11 @@ def table_results(folds: pd.DataFrame, boot: pd.DataFrame) -> str:
         delta = "--"
         if model in hboot.index:
             b = hboot.loc[model]
-            delta = f"{b['delta_mae']:+.4f} [{b['delta_mae_low']:+.4f}, {b['delta_mae_high']:+.4f}]"
+            low, mid, high = (
+                f"{v:+.4f}".replace("-0.0000", "0.0000").replace("+0.0000", "0.0000")
+                for v in (b["delta_mae_low"], b["delta_mae"], b["delta_mae_high"])
+            )
+            delta = f"{mid} [{low}, {high}]"
         d, h = dev.loc[model], hold.loc[model]
         lines.append(
             f"{MODEL_LABELS[model]} & {d['mae']:.4f} & {d['r2_oos']:.3f} & {d['auc_up']:.3f} & "

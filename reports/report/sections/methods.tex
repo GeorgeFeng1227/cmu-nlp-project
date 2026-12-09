@@ -1,70 +1,71 @@
 \section{Methods}
 
-\subsection{Data, documents and cleaning}
+\subsection{Data and documents}
 
-\textbf{Document definition.} One document is the full Q\&A section of one earnings call: every analyst question and management answer after the presentation, joined into one text. Operator turns (``Our next question comes from\ldots'') are dropped. We do not split documents into sentences or speaker turns, because the outcome is measured once per call.
+\textbf{Document definition.} One document is the full Q\&A section of one call: every analyst question and management answer after the presentation, joined into one text. We drop operator turns (``Our next question comes from\ldots''). We do not split documents into sentences or turns, because the outcome is measured once per call.
 
-\textbf{Finding the Q\&A.} Each transcript is a list of speaker turns. We mark the start of the Q\&A at the first operator turn that announces questions (e.g.\ ``we will now begin the question-and-answer session''). If there is no operator, we use a short moderator turn such as ``let's open it up for questions,'' but only after management has spoken. The rule placed the boundary correctly in all 10 calls of a hand-checked random sample. We drop calls where no boundary is found (\NNoBoundary{} calls) and calls whose Q\&A has fewer than 200 words (\NShortQA{}). This leaves \NTextDocs{} Q\&A documents from \NTextFirms{} firms. The median Q\&A has \MedianQAWords{} words.
+\textbf{Q\&A extraction.} The Q\&A starts at the first operator turn that announces questions (``we will now begin the question-and-answer session''). For calls without an operator, it starts at a short moderator turn that invites questions after management has spoken. The rule was correct in all 10 calls of a hand-checked random sample. We drop \NNoBoundary{} calls with no boundary and \NShortQA{} calls with fewer than 200 words of Q\&A. This leaves \NTextDocs{} documents from \NTextFirms{} firms, with a median length of \MedianQAWords{} words.
 
-\textbf{Matching to stock returns.} We map each ticker to a CRSP PERMNO using the name history valid on the call date. Day~0 is the first trading day on or after the call date. This handles both after-hours calls and weekend dates. The response uses returns on days 0 and +1 only. We drop calls with no CRSP match or no day-0 return, then keep one call per firm and event day. The final modeling sample has \NModel{} calls from \NModelFirms{} firms (Table~\ref{tab:sample}). We use 2017 only as history (for lagged features and topic surprise), so models are trained and tested on calls from 2018 onward.
+\textbf{Returns.} We map tickers to CRSP PERMNOs using the names valid on the call date. Day~0 is the first trading day on or after the call date, which covers both after-hours and weekend calls. After dropping calls without a day-0 return, the modeling sample has \NModel{} calls from \NModelFirms{} firms (Table~\ref{tab:sample}). Calls from 2017 serve only as history; models are trained and tested on 2018 onward.
 
-\textbf{Text preprocessing.} We lowercase the text and keep alphabetic tokens of at least two letters. We remove three groups of stop words:
+\textbf{Preprocessing.} We lowercase the text and keep alphabetic tokens of at least two letters. We remove three sets of stop words:
 \begin{itemize}\setlength{\itemsep}{0pt}
-  \item the standard scikit-learn English list;
-  \item filler words common in spoken calls (``think,'' ``guess,'' ``yeah,'' ``quarter'');
-  \item \NNameStop{} speaker-name tokens. These are words in the speaker lists that appear capitalized at least 90\% of the time in running text, which stops topics from forming around analyst names.
+  \item the scikit-learn English list;
+  \item conversational filler (``think,'' ``guess,'' ``yeah,'' ``quarter'');
+  \item \NNameStop{} speaker-name tokens, defined as words from the speaker lists that are capitalized at least 90\% of the time in the text. Removing them keeps topics from forming around analyst names.
 \end{itemize}
-We count unigrams and bigrams. On the 2017--2023 development documents there are \NDevUni{} distinct unigrams that appear in at least five documents. Inside each training fold we keep terms that appear in at least 10 documents and in at most 90\% of documents, then keep the 50,000 most frequent. On the development documents this gives 13,230 unigrams and 36,770 bigrams. We then apply sublinear TF-IDF weighting and L2-normalize each document.
+In the 2017--2023 documents, \NDevUni{} unigrams appear in at least five documents. Within each training fold, we keep unigrams and bigrams that appear in at least 10 documents and in at most 90\% of them, then keep the 50,000 most frequent. On the development documents, this vocabulary has 13,230 unigrams and 36,770 bigrams. We apply sublinear TF-IDF weighting and L2-normalize each document.
 
-\subsection{Response variable}
+\subsection{Response and baseline}
 
-Let $r_{it}$ be the stock return and $m_t$ the CRSP value-weighted market return on day $t$. The abnormal return is $a_{it}=r_{it}-m_t$, and the reaction is $\text{CAR}_i[0,1]=a_{i0}+a_{i1}$. Large, volatile firms move more on any day. So we scale by the firm's own pre-event volatility $\sigma_i$, the standard deviation of $a_{it}$ over days $-60$ to $-1$ (we require at least 40 days). Our primary target is
+Let $a_{it}=r_{it}-m_t$ be the stock return minus the CRSP value-weighted market return, and let $\text{CAR}_i[0,1]=a_{i0}+a_{i1}$. Volatile stocks move more on any day, so we scale by $\sigma_i$, the standard deviation of $a_{it}$ over days $-60$ to $-1$ (at least 40 days). The primary target is
 \[
-\text{impact}_i=\log\!\left(1+\frac{|\text{CAR}_i[0,1]|}{\sigma_i}\right).
+\text{impact}_i=\log\!\left(1+|\text{CAR}_i[0,1]|/\sigma_i\right).
 \]
-The log tames the heavy right tail. Values near zero mean a quiet call, and a value of 1.5 means a move of about 3.5 daily standard deviations. The secondary target is direction, $\mathbf{1}[\text{CAR}_i[0,1]>0]$.
+The log tames the heavy right tail. A value of 1.5 corresponds to a move of about 3.5 daily standard deviations. The secondary target is direction, $\mathbf{1}[\text{CAR}_i[0,1]>0]$.
 
-\textbf{Baseline controls (M0).} Text has to beat what an analyst already knows before the call:
+The baseline (M0) uses only information available before day~0:
 \begin{itemize}\setlength{\itemsep}{0pt}
-  \item the firm's mean impact over its previous four calls (plus a missing flag);
+  \item the firm's mean impact over its previous four calls;
   \item $\log\sigma_i$;
-  \item the stock's own return, the market return and market volatility over the prior week or month;
-  \item log market capitalization on day $-1$;
-  \item lengths of the Q\&A and prepared remarks and the number of Q\&A turns;
+  \item prior-week stock and market returns and prior-month market volatility;
+  \item log market capitalization;
+  \item the lengths of the Q\&A and the prepared remarks, and the number of Q\&A turns;
   \item fiscal-quarter and SIC-division dummies.
 \end{itemize}
-Every control is measured before day~0.
 
 \subsection{Unsupervised learning: NMF topics}
 
-We use NMF \citep{nmf} on the TF-IDF matrix to find themes in the Q\&A. We chose NMF over LDA for three reasons. It works directly on TF-IDF weights, which down-weight boilerplate that appears in every call. It tends to give sharper, less overlapping topics on short-vocabulary business text. And it is fast and deterministic given a seed, which makes refitting it inside every cross-validation fold practical. Each document gets a topic-share vector $\theta_i$: the NMF loadings normalized to sum to one.
+We apply NMF \citep{nmf} to the TF-IDF matrix. We prefer it to LDA for three reasons. It works directly on TF-IDF weights, which down-weight the boilerplate found in every call. It gives sharp topics on business text. And it is fast and deterministic given a seed, so we can refit it inside every cross-validation fold. Each document gets a topic-share vector $\theta_i$: its NMF loadings rescaled to sum to one.
 
-\textbf{Choosing $K$.} We fit NMF on the 2017--2023 development documents only, so the 2024--25 test calls never influence the choice. We try $K\in\{5,8,10,12,15,20,25,30\}$. For each $K$ we fit five seeds, each on a random 80\% of documents, and score:
+\textbf{Choosing $K$.} We fit NMF on the 2017--2023 development documents only, for $K\in\{5,8,10,12,15,20,25,30\}$, with five seeds per $K$, each fit on a random 80\% of the documents. We score each $K$ on four measures:
 \begin{itemize}\setlength{\itemsep}{0pt}
-  \item \emph{coherence}: mean NPMI \citep{bouma} of the top-10 term pairs, based on document co-occurrence;
+  \item \emph{coherence}: mean NPMI of the top-10 term pairs \citep{bouma};
   \item \emph{diversity}: the share of unique words among all topics' top-15 lists;
-  \item \emph{stability}: the cosine similarity of topic-word vectors between seeds after optimal one-to-one matching (Hungarian algorithm);
-  \item \emph{held-out error}: relative reconstruction error on the 20\% of documents left out.
+  \item \emph{stability}: the cosine similarity of topic-word vectors across seeds, after Hungarian matching;
+  \item \emph{held-out error}: reconstruction error on the 20\% of documents left out.
 \end{itemize}
-Our pre-set rule is to pick the smallest $K$ that is not dominated on coherence and stability and whose topics we could label clearly. The response variable is never used in this choice.
+Our rule, set in advance, is to take the smallest $K$ that is not dominated on coherence and stability and whose topics can be clearly labeled. The response is never used in this choice.
 
-\textbf{Topic surprise.} A topic mix alone may mostly identify the industry. What could matter more is a call that sounds \emph{different from the firm's usual calls}. We define topic surprise as the squared Jensen--Shannon divergence between $\theta_i$ and the mean of $\theta$ over the same firm's previous four calls. It ranges from 0 (same mix as usual) to 1, and requires at least two prior calls. Otherwise we set it to the training mean and turn on a flag.
+\textbf{Topic surprise.} A topic mix may mostly identify the industry. A call that sounds different from the firm's usual calls may carry more news. We measure this as the squared Jensen--Shannon divergence (0 to 1) between $\theta_i$ and the mean $\theta$ of the firm's previous four calls, which requires at least two prior calls. When fewer are available, we use the training mean and turn on a missing flag.
 
 \subsection{Supervised learning}
 
-\textbf{Text representations.} We compare three representations of the Q\&A, each added on top of the M0 controls:
-\begin{itemize}\setlength{\itemsep}{0pt}
-  \item \emph{TF-IDF} (M1): 50,000 unigrams and bigrams. This is a sparse, high-dimensional view that can pick up specific phrases (``guidance,'' ``headwinds,'' ``one-time'').
-  \item \emph{NMF topics} (M2): the $K$ topic shares. This is a compact, interpretable view of what was discussed. M4 adds topic surprise, and M5 further adds tone dispersion and its interaction with surprise.
-  \item \emph{FinBERT} (M3): a BERT model further trained on financial text \citep{araci}. We cut each document into 510-token windows (median 14 per call; the cap of 48 windows binds for only \FinbertCoverage{} calls, so almost every Q\&A is read in full). For each window we take the mean-pooled last hidden layer and the positive, negative and neutral probabilities, then average across windows, weighted by length. We also add the standard deviation of net tone across windows. This view captures context and sentiment that bag-of-words methods miss, such as negation and hedging.
-\end{itemize}
-We also fit each text representation without controls (T1--T3) to see how much signal is in the text alone. Unlike word lists \citep{lm}, all three representations are learned from or adapted to the data.
+\textbf{Why text.} The Q\&A is the unscripted part of the call. Analysts probe weak spots, and managers reveal information the earnings release does not contain. If the market reacts to this information, the Q\&A text should explain part of the reaction that market data cannot.
 
-\textbf{Models.} The target is continuous, heavy-tailed even after the log, and we have many more features than the signal can support. So we use ridge regression (L2-penalized least squares), which is stable with correlated and high-dimensional features. All numeric features are standardized using training rows. We multiply the text block by a scale factor $s$, which gives text its own effective penalty relative to the controls. For direction we use L2 logistic regression with the same features.
-
-\textbf{Evaluation and leakage control.} Financial text changes over time, so random $k$-fold splits would let a model learn about 2022 from 2023 calls. We use expanding-window, chronological cross-validation by calendar year:
+\textbf{Text representations.} We add each representation to the M0 controls:
 \begin{itemize}\setlength{\itemsep}{0pt}
-  \item three development folds: train 2018--2020 and test 2021, train 2018--2021 and test 2022, train 2018--2022 and test 2023;
-  \item one final holdout: train 2018--2023 and test 2024--May 2025. We fixed this split before looking at any results.
+  \item \emph{TF-IDF} (M1): 50,000 unigrams and bigrams. It captures specific phrases such as ``guidance,'' ``headwinds'' and ``one-time,'' and unlike fixed finance word lists \citep{lm}, it learns from the data which phrases matter.
+  \item \emph{NMF topics} (M2): the $K$ topic shares, a compact and interpretable summary of what was discussed. M4 adds topic surprise. M5 further adds tone dispersion and its interaction with surprise.
+  \item \emph{FinBERT} (M3): a BERT model further trained on financial text \citep{araci}, which captures context and sentiment that bag-of-words features miss, such as negation and hedging. We split each document into 510-token windows; the median call has 14, and only \FinbertCoverage{} calls exceed the cap of 48. For each window, we take the mean-pooled last hidden layer and the positive, negative and neutral probabilities. We average these across windows, weighted by length, and add the standard deviation of net tone across windows.
 \end{itemize}
-Inside each training set, we tune the ridge penalty $\alpha\in\{1,\ldots,10^4\}$, the text scale $s$ and the logistic $C$ on the last training year (an inner chronological split). We then refit on the full training set. Every learned transform is fit on training rows only, inside each fold: the vocabulary, the IDF weights, the NMF topic-word matrix, the standardization and the tuning. A unit test confirms that changing the test-set text does not change the training features. Topic surprise and prior impact use only the same firm's \emph{earlier} calls. Our main metric is mean absolute error (MAE), along with out-of-sample $R^2$ relative to the training-set mean, Spearman rank correlation, and AUC for direction. Calls from the same firm are correlated, so we compute 95\% intervals for the change in MAE and $R^2$ versus M0 with a firm-clustered bootstrap (1,000 draws, resampling firms).
+Models T1--T3 fit each representation without controls, to measure the signal in the text alone.
+
+\textbf{Models.} The target is continuous and still skewed after the log, and the text features are numerous and correlated. Ridge regression handles this setting stably. We standardize features on training rows and multiply the text block by a scale factor $s$, which gives text its own effective penalty. For direction, we use L2-penalized logistic regression on the same features.
+
+\textbf{Evaluation and leakage control.} Language and markets change over time, so random $k$-fold splits would let a model learn about 2022 from 2023 calls. We use expanding-window cross-validation by calendar year:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item three development folds, each training on 2018 through year $t-1$ and testing on year $t$, for $t=2021$, 2022 and 2023;
+  \item one final holdout, training on 2018--2023 and testing on January 2024 to May 2025. We fixed this split before looking at any results.
+\end{itemize}
+Within each training set, we tune the ridge penalty $\alpha\in\{1,\ldots,10^4\}$, the scale $s$ and the logistic $C$ on the last training year, then refit. Every learned transform is fit on training rows only: the vocabulary, IDF weights, NMF topic-word matrix, standardization and tuning. A unit test confirms that changing test-set text leaves the training features unchanged. Topic surprise and prior impact use only the firm's \emph{earlier} calls. We report mean absolute error (MAE) as the main metric, out-of-sample $R^2$ against the training mean, and AUC for direction. Because calls from the same firm are correlated, we form 95\% intervals for the change in MAE versus M0 with a firm-clustered bootstrap (1,000 draws).

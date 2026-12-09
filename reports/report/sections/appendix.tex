@@ -1,0 +1,18 @@
+\clearpage
+\appendix
+\section*{Code Appendix}
+\addcontentsline{toc}{section}{Code Appendix}
+
+All code is available at \url{https://github.com/GeorgeFeng1227/cmu-nlp-project}. The repository \path{README.md} gives the environment setup and the full command sequence that reproduces every number, table and figure in this report. Raw CRSP data are licensed through WRDS and are not included; \path{scripts/download_wrds.py} re-extracts them with the user's own WRDS account. The main files, in pipeline order:
+
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{Data.} \path{scripts/download_wrds.py} and \path{src/nlp_project/data/wrds_extract.py} extract the scoped CRSP daily files and the ticker--PERMNO map. \path{src/nlp_project/data/transcripts.py} loads the pinned Hugging Face transcripts.
+  \item \textbf{Q\&A documents} (Section 2.1). \path{src/nlp_project/data/qa_split.py} finds the Q\&A boundary. \path{scripts/prepare_text.py} builds the call-level text table and the hand-validation sample.
+  \item \textbf{Response and controls} (Section 2.2). \path{src/nlp_project/data/events.py} computes CAR, $\sigma$, impact and the pre-call controls. \path{scripts/build_dataset.py} applies the exclusions (Table~\ref{tab:sample}).
+  \item \textbf{Text features.} \path{src/nlp_project/features/text.py} implements tokenization, stop words and the train-only TF-IDF. \path{scripts/build_text_features.py} builds the count matrix.
+  \item \textbf{NMF topics} (Sections 2.3 and 3.1). \path{src/nlp_project/features/topics.py} implements NMF and the coherence, diversity, stability and held-out diagnostics. \path{scripts/run_topic_grid.py} and \path{src/nlp_project/modal_apps/topic_grid.py} run the $K$ grid, and \path{scripts/fit_topics.py} fits the final $K=10$ model. Topic surprise is in \path{src/nlp_project/features/topic_surprise.py}.
+  \item \textbf{FinBERT} (Section 2.4). \path{src/nlp_project/modal_apps/embed_calls.py} computes the window embeddings and tone probabilities on Modal.
+  \item \textbf{Supervised models} (Sections 2.4 and 3.2). \path{src/nlp_project/modeling/splits.py} defines the chronological folds. \path{features.py} builds the fold-specific feature blocks, and \path{evaluate.py} computes the metrics and the firm-clustered bootstrap. \path{scripts/run_experiments.py} runs models M0--M5 and T1--T3.
+  \item \textbf{Report outputs.} \path{scripts/build_report_outputs.py} writes every table and figure from the saved artifacts.
+  \item \textbf{Tests.} \path{tests/test_leakage.py} checks that test-set text cannot change training features. \path{tests/test_qa_split.py} checks the Q\&A boundary rules.
+\end{itemize}
