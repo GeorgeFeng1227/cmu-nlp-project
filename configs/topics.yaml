@@ -1,0 +1,32 @@
+schema_version: 1
+status: draft
+
+representation:
+  section: q-and-a
+  lowercase: true
+  ngram_range: [1, 2]
+  minimum_document_frequency: 10
+  maximum_document_frequency: 0.90
+  maximum_features: 50000
+  sublinear_term_frequency: true
+
+nmf:
+  topic_counts: [5, 8, 10, 12, 15, 20, 25, 30]
+  seeds: [11, 23, 37, 53, 71]
+  initialization: nndsvda
+  maximum_iterations: 500
+
+evaluation:
+  top_terms: 15
+  coherence: npmi
+  stability_metric: matched_cosine_similarity
+  diversity_top_terms: 15
+  heldout_fraction: 0.20
+  selection_rule: smallest_k_on_coherence_stability_interpretability_pareto_frontier
+
+topic_surprise:
+  primary_distance: jensen_shannon
+  history_calls: 4
+  minimum_history_calls: 2
+  robustness_distances: [cosine]
+  robustness_history_calls: [1, 4, 8]

@@ -1,0 +1,52 @@
+schema_version: 1
+status: draft
+
+project:
+  name: nlp-project
+  random_seed: 42
+
+sources:
+  transcripts:
+    provider: huggingface
+    dataset: kurry/sp500_earnings_transcripts
+    revision: f3ded372da8d18dc6ad98955c4558e34b5fe6d45
+  tone:
+    provider: huggingface
+    dataset: kurry/sp500_tone_dataset
+    revision: null
+    optional: true
+  market:
+    provider: wrds
+    stock_table: crsp.dsf
+    names_table: crsp.stocknames
+    market_table: crsp.dsi
+    earnings_surprise_optional: true
+
+period:
+  history_start: 2017-01-01
+  analysis_start: 2020-01-01
+  analysis_end: 2025-12-31
+
+documents:
+  primary_section: q-and-a
+  minimum_qa_tokens: 200
+  preserve_full_transcript: true
+  preserve_prepared_remarks: true
+
+events:
+  timezone: America/New_York
+  exchange_calendar: XNYS
+  primary_window: [0, 1]
+  pre_volatility_days: 60
+  exclude_during_market_hours: true
+
+local_paths:
+  raw: data/raw
+  interim: data/interim
+  processed: data/processed
+  artifacts: artifacts
+
+modal_paths:
+  data_mount: /data
+  artifact_mount: /artifacts
+  model_cache_mount: /model-cache

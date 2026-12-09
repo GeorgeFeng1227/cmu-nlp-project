@@ -1,0 +1,45 @@
+schema_version: 1
+status: draft
+
+primary_task:
+  type: regression
+  target: log_volatility_normalized_absolute_car_0_1
+  estimator: ridge
+  primary_metric: mean_absolute_error
+  secondary_metrics:
+    - out_of_sample_r2
+    - root_mean_squared_error
+    - spearman_correlation
+
+secondary_task:
+  enabled: true
+  type: classification
+  target: positive_car_0_1
+  estimator: logistic_regression
+  metrics: [roc_auc, average_precision, balanced_accuracy, log_loss]
+
+baseline_controls:
+  - lagged_5_day_return
+  - pre_call_realized_volatility
+  - pre_call_market_return
+  - qa_token_count
+  - call_timing_category
+  - fiscal_quarter
+  - calendar_year
+
+models:
+  M0: [baseline_controls]
+  M1: [baseline_controls, tfidf]
+  M2: [baseline_controls, nmf_topics]
+  M3: [baseline_controls, finbert_features]
+  M4: [baseline_controls, nmf_topics, topic_surprise]
+  M5: [baseline_controls, nmf_topics, topic_surprise, tone_dispersion]
+
+hyperparameters:
+  ridge_alpha: [0.01, 0.1, 1.0, 10.0, 100.0]
+  logistic_c: [0.01, 0.1, 1.0, 10.0]
+
+uncertainty:
+  cluster: firm
+  bootstrap_replicates: 1000
+  confidence_level: 0.95

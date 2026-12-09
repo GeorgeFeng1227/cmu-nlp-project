@@ -1,0 +1,29 @@
+schema_version: 1
+status: draft
+
+history_buffer:
+  start: 2017-01-01
+  end: 2019-12-31
+
+development_folds:
+  - name: validate_2021
+    train_end: 2020-12-31
+    validation_start: 2021-01-01
+    validation_end: 2021-12-31
+  - name: validate_2022
+    train_end: 2021-12-31
+    validation_start: 2022-01-01
+    validation_end: 2022-12-31
+  - name: validate_2023
+    train_end: 2022-12-31
+    validation_start: 2023-01-01
+    validation_end: 2023-12-31
+
+final_holdout:
+  start: 2024-01-01
+  end: 2025-12-31
+  locked: true
+
+inner_validation:
+  strategy: expanding_window
+  minimum_train_years: 2

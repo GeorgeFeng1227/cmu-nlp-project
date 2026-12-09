@@ -1,0 +1,39 @@
+# Conda, virtual environments, and local configuration
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Python caches and build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local model and data caches
+.cache/
+data/raw/
+data/interim/
+data/processed/
+artifacts/
+
+# Generated report outputs
+reports/figures/*
+reports/tables/*
+!reports/figures/.gitkeep
+!reports/tables/.gitkeep
+
+# OS and editor files
+.DS_Store
+.idea/
+.vscode/
