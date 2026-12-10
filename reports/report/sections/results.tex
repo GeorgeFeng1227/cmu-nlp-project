@@ -1,5 +1,5 @@
 \begin{table}[t]
-\centering\small
+\centering
 \caption{Sample construction and text statistics.}
 \label{tab:sample}
 \input{../tables/sample.tex}
@@ -12,14 +12,14 @@
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{../figures/topic_grid.pdf}
-\caption{NMF diagnostics by number of topics $K$ (mean $\pm$ s.d.\ over five 80\% subsamples of 2017--2023 documents). The dashed line marks the chosen $K=10$.}
+\caption{NMF diagnostics by number of topics $K$ (mean $\pm$ s.d.\ over five 80\% subsamples of 2017--2023 documents). Coherence is mean NPMI. The dashed line marks the chosen $K=10$.}
 \label{fig:grid}
 \end{figure}
 
 Figure~\ref{fig:grid} shows the diagnostics. Held-out error and diversity both fall steadily with $K$, so neither selects a model. Coherence and stability do. Only $K=5$, 10 and 12 give topics that come back almost identically across subsamples (stability above 0.99). Among these three, $K=10$ has the highest coherence: 0.395, against 0.379 for $K=5$. Coherence is similar again at $K=25$, but there stability falls to 0.93, as topics split or merge across subsamples. We therefore use $K=10$. All ten topics are easy to label (Table~\ref{tab:topics}).
 
 \begin{table}[t]
-\centering\small
+\centering
 \caption{The ten NMF topics (fit on 2017--2023 Q\&A). Share is the mean topic share across development documents. Labels are ours.}
 \label{tab:topics}
 \input{../tables/topics.tex}
@@ -35,8 +35,8 @@ The boilerplate topic is large in 2017--18 and then collapses. This likely refle
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{../figures/topic_prevalence.pdf}
-\caption{Topic prevalence by year, relative to each topic's average share (1 = average).}
+\includegraphics[width=\textwidth]{../figures/topic_prevalence.pdf}
+\caption{Topic prevalence by year, relative to each topic's average share (1 = average). Red means more common than average.}
 \label{fig:prev}
 \end{figure}
 
@@ -45,8 +45,8 @@ Because the topics mostly identify industries, a firm's topic mix changes little
 \subsection{Supervised results: predicting reaction size}
 
 \begin{table}[t]
-\centering\footnotesize\setlength{\tabcolsep}{3pt}
-\caption{Out-of-sample performance. MAE and $R^2_{oos}$ are for the reaction-size regression. AUC is for the separate direction classifier. Intervals come from a firm-clustered bootstrap (1,000 draws). A negative $\Delta$MAE means the model beats M0.}
+\centering
+\caption{Out-of-sample performance. Dev.\ MAE is the mean over the 2021--23 folds; the other columns are the 2024--25 holdout. AUC is for direction. $\Delta$MAE is the change versus M0 with a firm-clustered 95\% bootstrap interval; negative means better. M4 adds topic surprise to M2, and M5 adds tone dispersion to M4.}
 \label{tab:results}
 \input{../tables/results.tex}
 \end{table}
@@ -64,13 +64,15 @@ Table~\ref{tab:results} reports the main results, and Figure~\ref{fig:models} sh
 \begin{figure}[t]
 \centering
 \begin{minipage}[t]{0.6\textwidth}\vspace{0pt}
+\centering
 \includegraphics[width=\textwidth]{../figures/model_comparison.pdf}
-\caption{Change in MAE versus M0 ($\times100$). Gray: development years. Blue: 2024--25 holdout with 95\% firm-clustered bootstrap interval.}
+\caption{Change in MAE versus M0 ($\times100$). Gray circle, square and triangle: the 2021, 2022 and 2023 folds. Blue diamond: 2024--25 holdout with 95\% interval.}
 \label{fig:models}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.37\textwidth}\vspace{0pt}
+\centering
 \includegraphics[width=\textwidth]{../figures/surprise.pdf}
-\caption{Mean reaction size by topic-surprise decile ($\pm$1.96 s.e.).}
+\caption{Mean reaction size by topic-surprise decile ($\pm$1.96 s.e.). Gray: 2018--23. Blue: 2024--25.}
 \label{fig:surprise}
 \end{minipage}
 \end{figure}
